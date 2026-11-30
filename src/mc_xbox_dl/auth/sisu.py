@@ -4,6 +4,7 @@ import json
 import logging
 import uuid
 from dataclasses import dataclass
+from urllib.parse import parse_qs, urlparse
 
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -12,6 +13,8 @@ from mc_xbox_dl.auth.xbl import XstsToken, _extract_xui_claims
 from mc_xbox_dl.config import CLIENT_ID, XBL_DEVICE_AUTH_URL, XBL_SISU_AUTH_URL
 from mc_xbox_dl.errors import AccessDeniedError
 from mc_xbox_dl.http import HttpClient
+from mc_xbox_dl.i18n import t
+from mc_xbox_dl.redact import redact_string
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +75,8 @@ def authenticate_device(
 
     if resp.is_error:
         raise AccessDeniedError(
-            f"Failed to authenticate Xbox Live device (HTTP {resp.status_code}): {resp.text}"
+            f"Failed to authenticate Xbox Live device (HTTP {resp.status_code}): "
+            f"{redact_string(resp.text)}"
         )
 
     data = resp.json()
@@ -130,9 +134,24 @@ def authorize_sisu(
         },
     )
 
+    if resp.status_code == 401:
+        try:
+            err_data = resp.json()
+            if isinstance(err_data, dict):
+                web_page = err_data.get("WebPage", "")
+                if isinstance(web_page, str):
+                    actions = [
+                        v.lower() for v in parse_qs(urlparse(web_page).query).get("action", [])
+                    ]
+                    if "signup" in actions:
+                        raise AccessDeniedError(t("xerr_2148916233"))
+        except (ValueError, KeyError):
+            pass
+
     if resp.is_error:
         raise AccessDeniedError(
-            f"Failed SISU authorization for Minecraft (HTTP {resp.status_code}): {resp.text}"
+            f"Failed SISU authorization for Minecraft (HTTP {resp.status_code}): "
+            f"{redact_string(resp.text)}"
         )
 
     data = resp.json()

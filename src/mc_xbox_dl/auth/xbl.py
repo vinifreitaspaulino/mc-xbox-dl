@@ -8,6 +8,7 @@ from mc_xbox_dl.config import RELYING_PARTY, XBL_USER_AUTH_URL, XBL_XSTS_AUTH_UR
 from mc_xbox_dl.errors import AccessDeniedError, NotAuthenticatedError
 from mc_xbox_dl.http import HttpClient
 from mc_xbox_dl.i18n import t
+from mc_xbox_dl.redact import redact_string
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +100,7 @@ def authenticate_user_token(http_client: HttpClient, access_token: str) -> XblUs
             user_hash = claims[0]["uhs"]
             return XblUserToken(token=token, user_hash=user_hash, not_after=not_after)
 
-    error_text = last_resp.text if last_resp else "Empty response"
+    error_text = redact_string(last_resp.text) if last_resp else "Empty response"
     status_code = last_resp.status_code if last_resp else 401
     raise NotAuthenticatedError(
         f"Failed to authenticate user on Xbox Live (HTTP {status_code}): {error_text}"
@@ -145,11 +146,14 @@ def authorize_xsts(
                 raise AccessDeniedError(msg)
         except (ValueError, KeyError):
             pass
-        raise AccessDeniedError(f"XSTS authorization denied by Xbox Live (HTTP 401): {resp.text}")
+        raise AccessDeniedError(
+            f"XSTS authorization denied by Xbox Live (HTTP 401): {redact_string(resp.text)}"
+        )
 
     if resp.is_error:
         raise AccessDeniedError(
-            f"Failed to obtain XSTS authorization (HTTP {resp.status_code}): {resp.text}"
+            f"Failed to obtain XSTS authorization (HTTP {resp.status_code}): "
+            f"{redact_string(resp.text)}"
         )
 
     data = resp.json()

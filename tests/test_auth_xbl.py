@@ -83,3 +83,19 @@ def test_authorize_xsts_known_xerr_no_xbox_profile() -> None:
         with pytest.raises(AccessDeniedError) as exc_info:
             authorize_xsts(client, "mock_user_token")
         assert "Xbox Live" in str(exc_info.value)
+
+
+@respx.mock
+def test_authorize_xsts_401_redacts_tokens() -> None:
+    jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozG4ZupWpmD"
+    respx.post(XBL_XSTS_AUTH_URL).respond(
+        401,
+        text=f'{{"Token": "{jwt}"}}',
+    )
+
+    with HttpClient() as client:
+        with pytest.raises(AccessDeniedError) as exc_info:
+            authorize_xsts(client, "mock_user_token")
+        message = str(exc_info.value)
+        assert jwt not in message
+        assert "***JWT***" in message

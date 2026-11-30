@@ -23,7 +23,7 @@ SENSITIVE_KEYS: set[str] = {
 RE_BEARER = re.compile(r"(Bearer\s+)[A-Za-z0-9\-_.]+", re.IGNORECASE)
 RE_XBL_AUTH = re.compile(r"(XBL3\.0\s+x=)[^;]+;[^\s]+", re.IGNORECASE)
 RE_RPS_TICKET = re.compile(r"\b([td]=)[A-Za-z0-9\-_.]+", re.IGNORECASE)
-RE_JWT = re.compile(r"eyJ[A-Za-z0-9\-_]+(?:\.[A-Za-z0-9\-_]+){2,4}")
+RE_JWT = re.compile(r"eyJ[A-Za-z0-9\-_]+(?:\.[A-Za-z0-9\-_]*){1,3}\.[A-Za-z0-9\-_]+")
 
 RE_KEY_VALUE = re.compile(
     r"\b(" + "|".join(re.escape(k) for k in SENSITIVE_KEYS) + r")=([^&\s\"\'<>]+)",

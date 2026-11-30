@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from mc_xbox_dl.config import CLIENT_ID, MSA_DEVICE_CODE_URL, MSA_SCOPE, MSA_TOKEN_URL
 from mc_xbox_dl.errors import AccessDeniedError, NotAuthenticatedError
 from mc_xbox_dl.http import HttpClient
+from mc_xbox_dl.redact import redact_string
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ def request_device_code(
     if resp.is_error:
         raise NotAuthenticatedError(
             f"Failed to start Microsoft Account authentication "
-            f"(HTTP {resp.status_code}): {resp.text}"
+            f"(HTTP {resp.status_code}): {redact_string(resp.text)}"
         )
 
     data = resp.json()
@@ -129,7 +130,7 @@ def poll_device_code(
         else:
             raise NotAuthenticatedError(
                 f"Error during Microsoft authentication (HTTP {resp.status_code}): "
-                f"{err_code or resp.text}"
+                f"{err_code or redact_string(resp.text)}"
             )
 
     raise NotAuthenticatedError("Timeout waiting for user authorization.")
@@ -180,5 +181,5 @@ def refresh_msa_token(
 
     raise NotAuthenticatedError(
         f"Failed to refresh Microsoft account token (HTTP {resp.status_code}): "
-        f"{err_code or resp.text}"
+        f"{err_code or redact_string(resp.text)}"
     )

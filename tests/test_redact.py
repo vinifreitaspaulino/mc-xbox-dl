@@ -73,3 +73,10 @@ def test_redact_jwt_pattern() -> None:
     result = redact_string(f"Token: {jwt}")
     assert jwt not in result
     assert "***JWT***" in result
+
+
+def test_redact_jwe_with_empty_key_segment() -> None:
+    jwe = "eyJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiZGlyIn0..iv_part.cipher_part.tag_part"
+    result = redact_string(f'{{"Token": "{jwe}"}}')
+    assert jwe not in result
+    assert "***JWT***" in result
